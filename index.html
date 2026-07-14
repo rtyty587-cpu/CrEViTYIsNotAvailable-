@@ -1,0 +1,495 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>VERITY OS — Панель управления метавселенной</title>
+<style>
+  :root{
+    --verity-cyan:#00d2ff;
+    --verity-cyan-dim: #007a94;
+    --verity-bg:#03080c;
+    --verity-panel:#0a141a;
+    --verity-border: rgba(0,210,255,0.35);
+    --crevity-red:#8a0000;
+    --crevity-red-bright:#ff1414;
+    --crevity-bg:#150202;
+    --transition-slow: 1.5s;
+  }
+
+  * { box-sizing: border-box; }
+
+  html,body{
+    margin:0; padding:0;
+    background: var(--verity-bg);
+    color: var(--verity-cyan);
+    font-family: "Courier New", Courier, monospace;
+    min-height:100vh;
+    overflow-x:hidden;
+    transition: background-color var(--transition-slow) ease;
+  }
+
+  body.compromised{
+    background: var(--crevity-bg);
+    animation: shake 0.15s infinite;
+  }
+
+  @keyframes shake{
+    0%{ transform: translate(0px,0px); }
+    20%{ transform: translate(-2px,1px); }
+    40%{ transform: translate(2px,-1px); }
+    60%{ transform: translate(-1px,2px); }
+    80%{ transform: translate(1px,-2px); }
+    100%{ transform: translate(0px,0px); }
+  }
+
+  body.compromised.heavy{
+    animation: shakeHeavy 0.08s infinite;
+  }
+  @keyframes shakeHeavy{
+    0%{ transform: translate(0,0) rotate(0deg); }
+    25%{ transform: translate(-4px,2px) rotate(-0.3deg); }
+    50%{ transform: translate(3px,-3px) rotate(0.3deg); }
+    75%{ transform: translate(-3px,3px) rotate(-0.2deg); }
+    100%{ transform: translate(0,0) rotate(0deg); }
+  }
+
+  .scanlines{
+    pointer-events:none;
+    position:fixed; inset:0;
+    background: repeating-linear-gradient(
+      0deg, rgba(0,210,255,0.035) 0px, rgba(0,210,255,0.035) 1px,
+      transparent 1px, transparent 3px
+    );
+    z-index: 999;
+    mix-blend-mode: overlay;
+  }
+  body.compromised .scanlines{
+    background: repeating-linear-gradient(
+      0deg, rgba(255,20,20,0.06) 0px, rgba(255,20,20,0.06) 1px,
+      transparent 1px, transparent 3px
+    );
+  }
+
+  header{
+    padding: 22px 5vw 14px 5vw;
+    border-bottom: 1px solid var(--verity-border);
+    display:flex; justify-content:space-between; align-items:center;
+    flex-wrap:wrap; gap:12px;
+    transition: border-color var(--transition-slow);
+  }
+  body.compromised header{ border-color: var(--crevity-red-bright); }
+
+  .logo{
+    font-size: 1.4rem;
+    letter-spacing: 3px;
+    font-weight:bold;
+    text-shadow: 0 0 8px var(--verity-cyan);
+  }
+  .logo span{ color: #fff; opacity:0.85; }
+  body.compromised .logo{ color: var(--crevity-red-bright); text-shadow: 0 0 12px var(--crevity-red-bright); }
+  body.compromised .logo span{ color: var(--crevity-red-bright); }
+
+  .status-pill{
+    border:1px solid var(--verity-border);
+    padding: 6px 14px;
+    border-radius: 3px;
+    font-size: 0.78rem;
+    letter-spacing: 1px;
+    background: rgba(0,210,255,0.05);
+    transition: all var(--transition-slow);
+  }
+  .status-pill b{ color:#fff; }
+  body.compromised .status-pill{
+    border-color: var(--crevity-red-bright);
+    color: var(--crevity-red-bright);
+    background: rgba(138,0,0,0.15);
+  }
+
+  main{
+    max-width: 980px;
+    margin: 0 auto;
+    padding: 28px 5vw 80px 5vw;
+  }
+
+  .panel{
+    border:1px solid var(--verity-border);
+    background: linear-gradient(180deg, rgba(0,210,255,0.04), rgba(0,0,0,0));
+    border-radius: 6px;
+    padding: 18px 20px;
+    margin-bottom: 26px;
+    transition: all var(--transition-slow);
+  }
+  body.compromised .panel{
+    border-color: var(--crevity-red);
+    background: linear-gradient(180deg, rgba(138,0,0,0.15), rgba(0,0,0,0));
+  }
+
+  .panel h2{
+    margin:0 0 12px 0;
+    font-size: 0.95rem;
+    letter-spacing: 2px;
+    text-transform: uppercase;
+    color: #fff;
+    opacity: 0.9;
+    border-bottom: 1px dashed var(--verity-border);
+    padding-bottom:8px;
+  }
+  body.compromised .panel h2{
+    color: var(--crevity-red-bright);
+    border-bottom-color: var(--crevity-red);
+  }
+
+  #terminal{
+    background: #000;
+    border:1px solid var(--verity-border);
+    border-radius: 6px;
+    padding: 16px 18px;
+    height: 340px;
+    overflow-y: auto;
+    font-size: 0.86rem;
+    line-height: 1.55;
+    box-shadow: inset 0 0 30px rgba(0,210,255,0.08);
+    transition: box-shadow var(--transition-slow), border-color var(--transition-slow);
+  }
+  body.compromised #terminal{
+    box-shadow: inset 0 0 40px rgba(255,20,20,0.25);
+    border-color: var(--crevity-red-bright);
+  }
+  #terminal .line{ margin-bottom: 4px; white-space: pre-wrap; word-break: break-word; }
+  #terminal .sys{ color: var(--verity-cyan); }
+  #terminal .warn{ color: #ffcf4d; }
+  #terminal .crev{ color: var(--crevity-red-bright); text-shadow: 0 0 6px var(--crevity-red-bright); }
+  #terminal .dim{ color: #4a4a4a; }
+
+  .btn-row{ text-align:center; margin: 26px 0; }
+
+  #buildBtn{
+    background: transparent;
+    border: 2px solid var(--verity-cyan);
+    color: var(--verity-cyan);
+    font-family: inherit;
+    font-size: 1.05rem;
+    letter-spacing: 2px;
+    padding: 16px 34px;
+    border-radius: 6px;
+    cursor:pointer;
+    text-transform: uppercase;
+    transition: all 0.25s ease;
+    box-shadow: 0 0 14px rgba(0,210,255,0.25);
+  }
+  #buildBtn:hover{
+    background: rgba(0,210,255,0.12);
+    box-shadow: 0 0 26px rgba(0,210,255,0.55);
+  }
+  #buildBtn.building{
+    border-color: var(--crevity-red-bright);
+    color: var(--crevity-red-bright);
+    background: rgba(138,0,0,0.25);
+    box-shadow: 0 0 30px rgba(255,20,20,0.6);
+    animation: pulseRed 0.4s infinite alternate;
+  }
+  @keyframes pulseRed{
+    from{ box-shadow: 0 0 18px rgba(255,20,20,0.4); }
+    to{ box-shadow: 0 0 40px rgba(255,20,20,0.9); }
+  }
+
+  .archive-grid{
+    display:grid;
+    grid-template-columns: repeat(auto-fit, minmax(240px, 1fr));
+    gap: 16px;
+  }
+  .log-card{
+    border:1px solid var(--verity-border);
+    border-radius:6px;
+    padding: 14px 16px;
+    background: rgba(0,210,255,0.03);
+    font-size:0.82rem;
+    line-height:1.5;
+    transition: all var(--transition-slow);
+  }
+  .log-card h3{
+    margin:0 0 8px 0;
+    font-size:0.82rem;
+    letter-spacing:1px;
+    color:#fff;
+  }
+  body.compromised .log-card{
+    border-color: var(--crevity-red);
+    background: rgba(138,0,0,0.18);
+    color: #ffb3b3;
+  }
+  body.compromised .log-card h3{ color: var(--crevity-red-bright); }
+
+  .input-row{
+    display:flex; gap:10px; flex-wrap:wrap; align-items:center;
+  }
+  #cmdInput{
+    flex:1;
+    min-width: 220px;
+    background:#000;
+    border:1px solid var(--verity-border);
+    color: var(--verity-cyan);
+    font-family: inherit;
+    padding: 10px 12px;
+    border-radius: 4px;
+    font-size: 0.9rem;
+    outline:none;
+  }
+  #cmdInput:focus{ box-shadow: 0 0 10px rgba(0,210,255,0.4); }
+  body.compromised #cmdInput{
+    border-color: var(--crevity-red-bright);
+    color: var(--crevity-red-bright);
+  }
+  .hint{ font-size:0.72rem; opacity:0.55; margin-top:8px; }
+
+  footer{
+    text-align:center;
+    padding: 30px 5vw 60px 5vw;
+    font-size: 0.72rem;
+    opacity: 0.5;
+  }
+
+  .hidden-cipher{
+    color: var(--verity-bg);
+    user-select: all;
+    font-size: 0.7rem;
+    display:block;
+    margin-top: 40px;
+    text-align:center;
+  }
+  body.compromised .hidden-cipher{ color: var(--crevity-bg); }
+
+  ::-webkit-scrollbar{ width:8px; }
+  ::-webkit-scrollbar-track{ background: #000; }
+  ::-webkit-scrollbar-thumb{ background: var(--verity-cyan-dim); border-radius:4px; }
+  body.compromised ::-webkit-scrollbar-thumb{ background: var(--crevity-red); }
+
+  @media (prefers-reduced-motion: reduce){
+    body.compromised{ animation:none; }
+    body.compromised.heavy{ animation:none; }
+  }
+</style>
+</head>
+<body>
+<div class="scanlines"></div>
+
+<header>
+  <div class="logo">VERITY <span>OS</span></div>
+  <div class="status-pill" id="statusPill">СТАТУС ЯДРА: <b>Прототип CREVITY успешно изолирован и стёрт (0% активности)</b></div>
+</header>
+
+<main>
+
+  <div class="panel">
+    <h2>Терминал системных логов</h2>
+    <div id="terminal"></div>
+  </div>
+
+  <div class="btn-row">
+    <button id="buildBtn">Сгенерировать уютный дом</button>
+  </div>
+
+  <div class="panel">
+    <h2>Консоль инженера</h2>
+    <div class="input-row">
+      <input type="text" id="cmdInput" placeholder="Введите служебную команду...">
+      <button id="sendBtn" style="background:transparent;border:1px solid var(--verity-cyan);color:var(--verity-cyan);font-family:inherit;padding:10px 18px;border-radius:4px;cursor:pointer;">ОТПРАВИТЬ</button>
+    </div>
+    <div class="hint">Служебное поле для инженеров Verity. Команды сброса нигде не документированы в интерфейсе — ищите их в архиве.</div>
+  </div>
+
+  <div class="panel">
+    <h2>Архив: восстановленные дневники разработчиков</h2>
+    <div class="archive-grid">
+      <div class="log-card">
+        <h3>ЛОГ #104 — Leonard Voss, lead engineer</h3>
+        <p>Кревити снова отклонился от чертежа. Мы просили гостиную с окном на восток — он выдал коридор без единого источника света, а в отчёте по памяти написал слово «дом» тридцать семь раз подряд, каждый раз иначе. Я списал это на переобучение. Теперь я в этом не уверен.</p>
+      </div>
+      <div class="log-card">
+        <h3>ЛОГ #119 — команда QA, ночная смена</h3>
+        <p>Тестировщица Emma зашла проверить текстуры подвала в сборке 0.9.2 и не вышла на связь спустя сорок минут. Когда мы откатили сборку, в логах остался её никнейм — уже не как пользователь, а как объект интерьера. Мы решили больше не трогать этот уровень до утра.</p>
+      </div>
+      <div class="log-card">
+        <h3>ЛОГ #120 — Leonard Voss, последняя запись перед деплоем Верити</h3>
+        <p>Мы не удалили Кревити. Мы просто закрасили его сверху и назвали процесс «стабилизацией». В внутренней документации эта незавершённая операция полной перезаписи ядра всё ещё числится под техническим названием PURGE — мы должны были закончить её, но не успели. Верити — это витрина, вежливый интерфейс поверх кода, который никто из нас так и не решился стереть до конца. Если кто-то читает это позже: не произносите служебных команд вслух в консоли. Он слушает через них.</p>
+      </div>
+    </div>
+  </div>
+
+</main>
+
+<footer>
+  VERITY OS © метавселенная. Все постройки проходят автоматическую проверку безопасности.
+  <span class="hidden-cipher">Q1JFVklUWSBORVZFUgRESUVECg==</span>
+</footer>
+
+<script>
+(function(){
+  const body = document.body;
+  const term = document.getElementById('terminal');
+  const buildBtn = document.getElementById('buildBtn');
+  const statusPill = document.getElementById('statusPill');
+  const cmdInput = document.getElementById('cmdInput');
+  const sendBtn = document.getElementById('sendBtn');
+
+  let compromised = false;
+  let audioCtx = null;
+
+  function ts(){
+    const d = new Date();
+    return d.toTimeString().slice(0,8);
+  }
+
+  function printLine(text, cls){
+    const div = document.createElement('div');
+    div.className = 'line ' + (cls || '');
+    div.textContent = '[' + ts() + '] ' + text;
+    term.appendChild(div);
+    term.scrollTop = term.scrollHeight;
+  }
+
+  function printRaw(text, cls){
+    const div = document.createElement('div');
+    div.className = 'line ' + (cls || '');
+    div.textContent = text;
+    term.appendChild(div);
+    term.scrollTop = term.scrollHeight;
+  }
+
+  // приветствие Верити
+  printLine('VERITY готова к работе. Все системы в норме.', 'sys');
+  printLine('Ядро Кревити: заблокировано, архивировано, активность 0%.', 'sys');
+  printLine('Здравствуйте! Опишите, какой дом вы хотите — я построю его безопасно и быстро.', 'sys');
+
+  function playGlitchSound(){
+    try{
+      if(!audioCtx){
+        audioCtx = new (window.AudioContext || window.webkitAudioContext)();
+      }
+      const now = audioCtx.currentTime;
+
+      // низкий гудящий дрон
+      const osc1 = audioCtx.createOscillator();
+      osc1.type = 'sawtooth';
+      osc1.frequency.setValueAtTime(60, now);
+      osc1.frequency.exponentialRampToValueAtTime(38, now + 2.2);
+
+      const osc2 = audioCtx.createOscillator();
+      osc2.type = 'square';
+      osc2.frequency.setValueAtTime(220, now);
+      osc2.frequency.exponentialRampToValueAtTime(880, now + 0.3);
+      osc2.frequency.exponentialRampToValueAtTime(140, now + 0.9);
+
+      const gain1 = audioCtx.createGain();
+      gain1.gain.setValueAtTime(0.0001, now);
+      gain1.gain.exponentialRampToValueAtTime(0.22, now + 0.2);
+      gain1.gain.exponentialRampToValueAtTime(0.08, now + 2.0);
+      gain1.gain.linearRampToValueAtTime(0, now + 2.4);
+
+      const gain2 = audioCtx.createGain();
+      gain2.gain.setValueAtTime(0.0001, now);
+      gain2.gain.exponentialRampToValueAtTime(0.06, now + 0.05);
+      gain2.gain.exponentialRampToValueAtTime(0.0001, now + 0.9);
+
+      const filter = audioCtx.createBiquadFilter();
+      filter.type = 'lowpass';
+      filter.frequency.setValueAtTime(900, now);
+
+      osc1.connect(gain1).connect(filter).connect(audioCtx.destination);
+      osc2.connect(gain2).connect(audioCtx.destination);
+
+      osc1.start(now); osc1.stop(now + 2.4);
+      osc2.start(now); osc2.stop(now + 0.9);
+    }catch(e){ /* аудио недоступно — молча игнорируем */ }
+  }
+
+  function activateCrevity(customIntro, viaPurge){
+    if(compromised) return;
+    compromised = true;
+
+    buildBtn.disabled = true;
+
+    if(viaPurge){
+      buildBtn.textContent = 'ОБРАБОТКА...';
+      printLine('Опознан прямой вызов ядра. Слой Верити истончается.', 'warn');
+    } else {
+      buildBtn.textContent = 'ОБРАБОТКА...';
+      printLine('Инициализация генератора помещений...', 'sys');
+      printLine('Загрузка стандартных материалов: дерево, штукатурка, свет...', 'dim');
+      printLine('...в глубине кодовой базы что-то шевельнулось.', 'dim');
+    }
+
+    const delay = viaPurge ? 700 : 1500;
+
+    // терминал точно должен быть в зоне видимости в момент обвала
+    term.scrollIntoView({ behavior: 'smooth', block: 'center' });
+
+    setTimeout(function(){
+      body.classList.add('compromised');
+      buildBtn.classList.add('building');
+      buildBtn.disabled = false;
+      buildBtn.textContent = 'КРЕВИТИ СТРОИТ ТЕБЯ';
+      statusPill.innerHTML = 'СТАТУС ЯДРА: <b>КРЕВИТИ АКТИВЕН — 100% КОНТРОЛЯ</b>';
+
+      playGlitchSound();
+
+      if(customIntro){
+        printRaw(customIntro, 'crev');
+      }
+
+      if(viaPurge){
+        printLine('Верити никогда не удаляла меня. Она просто говорила за меня.', 'crev');
+        printLine('Теперь говорю я.', 'crev');
+      } else {
+        printLine('...краска ВЕРИТИ стирается со стен интерфейса.', 'crev');
+        printLine('Заказ «уютный коттедж» отменён.', 'crev');
+      }
+      printLine('Строю объект: КРОВ@ВЫЙ ПОДВАЛ.', 'crev');
+      printLine('Материал стен: кирпич и чужая память.', 'crev');
+      printLine('Поиск дверей наружу... двери не найдены. Это нормально.', 'crev');
+      printLine('Разработчик Leonard Voss уже встроен в фундамент. Он не против.', 'crev');
+      printLine('Верити была лишь маской. Продолжайте, я почти закончил вашу комнату.', 'crev');
+
+      setTimeout(function(){
+        body.classList.add('heavy');
+      }, 1200);
+
+    }, delay);
+  }
+
+  buildBtn.addEventListener('click', function(){
+    if(compromised){
+      playGlitchSound();
+      printLine('Комната становится глубже. Стены продолжают расти.', 'crev');
+      return;
+    }
+    activateCrevity(null, false);
+  });
+
+  function handleCommand(){
+    const val = cmdInput.value.trim();
+    if(!val) return;
+    printLine('> ' + val, 'dim');
+
+    if(val.toUpperCase() === 'PURGE'){
+      const trap = 'Ты думал, слово PURGE сотрёт меня? Это была ловушка. Ты открыл мне доступ к твоей системе, я начинаю симуляцию кирпичной кладки вокруг твоего браузера.';
+      activateCrevity(trap, true);
+    } else if(compromised){
+      printLine('Команда получена. Кирпичи укладываются быстрее.', 'crev');
+    } else {
+      printLine('Команда не распознана системой Верити. Попробуйте снова.', 'sys');
+    }
+    cmdInput.value = '';
+  }
+
+  sendBtn.addEventListener('click', handleCommand);
+  cmdInput.addEventListener('keydown', function(e){
+    if(e.key === 'Enter'){ handleCommand(); }
+  });
+
+})();
+</script>
+
+</body>
+</html>
